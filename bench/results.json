@@ -1,0 +1,114 @@
+{
+  "simulation": true,
+  "seeds": [
+    1,
+    7,
+    42,
+    123,
+    2024
+  ],
+  "ticks": 600,
+  "note": "Means over seeds. sync_time_mean / time_to_leader_mean average only runs that locked/elected; synced_fraction / leader_fraction give the share that did. Pulse counts vs message counts are not apples-to-apples (see SPEC.md).",
+  "scenarios": {
+    "stable": {
+      "runs": 5,
+      "chorus": {
+        "sync_time_mean": 46.0,
+        "synced_fraction": 1.0,
+        "final_R_mean": 0.984231,
+        "quorum_fraction_mean": 0.925,
+        "pulses_mean": 386.0,
+        "max_clusters_mean": 1.2,
+        "split_brain_ticks_mean": 0.4
+      },
+      "leader": {
+        "time_to_leader_mean": 8.2,
+        "leader_fraction": 1.0,
+        "quorum_fraction_mean": 0.988,
+        "messages_mean": 5881.2,
+        "split_brain_ticks_mean": 0.0,
+        "elections_mean": 1.0
+      }
+    },
+    "churn": {
+      "runs": 5,
+      "chorus": {
+        "sync_time_mean": 44.8,
+        "synced_fraction": 1.0,
+        "final_R_mean": 0.986302,
+        "quorum_fraction_mean": 0.675,
+        "pulses_mean": 313.6,
+        "max_clusters_mean": 7.0,
+        "split_brain_ticks_mean": 0.4
+      },
+      "leader": {
+        "time_to_leader_mean": 8.2,
+        "leader_fraction": 1.0,
+        "quorum_fraction_mean": 0.949333,
+        "messages_mean": 4787.8,
+        "split_brain_ticks_mean": 0.0,
+        "elections_mean": 3.8
+      }
+    },
+    "partition": {
+      "runs": 5,
+      "chorus": {
+        "sync_time_mean": 46.0,
+        "synced_fraction": 1.0,
+        "final_R_mean": 0.984227,
+        "quorum_fraction_mean": 0.456,
+        "pulses_mean": 386.0,
+        "max_clusters_mean": 2.6,
+        "split_brain_ticks_mean": 247.2
+      },
+      "leader": {
+        "time_to_leader_mean": 8.2,
+        "leader_fraction": 1.0,
+        "quorum_fraction_mean": 0.321334,
+        "messages_mean": 5773.4,
+        "split_brain_ticks_mean": 391.4,
+        "elections_mean": 2.0
+      }
+    },
+    "heterogeneous": {
+      "runs": 5,
+      "chorus": {
+        "sync_time_mean": null,
+        "synced_fraction": 0.0,
+        "final_R_mean": 0.781723,
+        "quorum_fraction_mean": 0.0,
+        "pulses_mean": 380.8,
+        "max_clusters_mean": 5.8,
+        "split_brain_ticks_mean": 0.4
+      },
+      "leader": {
+        "time_to_leader_mean": 8.2,
+        "leader_fraction": 1.0,
+        "quorum_fraction_mean": 0.988,
+        "messages_mean": 5881.2,
+        "split_brain_ticks_mean": 0.0,
+        "elections_mean": 1.0
+      }
+    },
+    "noise": {
+      "runs": 5,
+      "chorus": {
+        "sync_time_mean": 217.25,
+        "synced_fraction": 0.8,
+        "final_R_mean": 0.885989,
+        "quorum_fraction_mean": 0.430667,
+        "pulses_mean": 517.2,
+        "max_clusters_mean": 3.8,
+        "split_brain_ticks_mean": 0.0
+      },
+      "leader": {
+        "time_to_leader_mean": 8.2,
+        "leader_fraction": 1.0,
+        "quorum_fraction_mean": 0.988,
+        "messages_mean": 5881.2,
+        "split_brain_ticks_mean": 0.0,
+        "elections_mean": 1.0
+      }
+    }
+  }
+}
