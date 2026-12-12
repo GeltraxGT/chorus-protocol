@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chorus Protocol — firefly consensus simulation</title>
+<link rel="icon" href="data:,">
+<style>
+  :root { color-scheme: dark; --bg:#0b100e; --panel:#141c18; --ink:#e8efe9; --muted:#a7b8ab;
+          --accent:#c6ee63; --warn:#ffb454; --line:#2a3830; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink);
+         font:16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 960px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { font-size: 28px; margin: 0 0 4px; letter-spacing: .01em; }
+  .sub { color: var(--muted); margin: 0 0 16px; max-width: 70ch; }
+  .badge { display:inline-block; border:1px solid var(--line); border-radius:999px;
+           padding:2px 10px; font-size:13px; color:var(--accent); margin-bottom:12px; }
+  #stage { position:relative; background:#070b09; border:1px solid var(--line); border-radius:12px; }
+  canvas { display:block; width:100%; height:auto; border-radius:12px; }
+  canvas:focus-visible, button:focus-visible, input:focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
+  #loading { position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+             color:var(--muted); font-size:15px; }
+  .panel { background:var(--panel); border:1px solid var(--line); border-radius:12px;
+           padding:16px; margin-top:16px; }
+  .readouts { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:16px; }
+  .readouts h2 { font-size:13px; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); margin:0 0 6px; }
+  .big { font-size:26px; font-variant-numeric: tabular-nums; }
+  meter { width:100%; height:18px; }
+  #quorum-status { font-size:18px; font-weight:600; }
+  #quorum-status[data-state="quorum"] { color:var(--accent); }
+  #quorum-status[data-state="split"] { color:var(--warn); }
+  .controls { display:flex; flex-wrap:wrap; gap:12px 20px; align-items:center; }
+  button { background:#1d2a22; color:var(--ink); border:1px solid var(--line); border-radius:8px;
+           padding:9px 16px; font:inherit; cursor:pointer; }
+  button:hover { border-color:var(--accent); }
+  button[aria-pressed="true"] { background:#31451f; border-color:var(--accent); }
+  label { color:var(--muted); }
+  input[type="range"] { width:180px; vertical-align:middle; }
+  .note { color:var(--muted); font-size:14px; }
+  #status-line { min-height:1.5em; }
+  @media (prefers-reduced-motion: reduce) { * { transition:none !important; animation:none !important; } }
+</style>
+</head>
+<body>
+<main>
+  <span class="badge">In-browser simulation — JS mirrors the Python core qualitatively, not bit-for-bit</span>
+  <h1>Chorus Protocol</h1>
+  <p class="sub">Sixty fireflies, each with its own phase and natural flashing frequency, pull on
+  each other Kuramoto-style: <em>d&theta;/dt = &omega; + K&middot;R&middot;sin(&psi; &minus; &theta;)</em>.
+  No leader — when the phases lock, the chorus flashes as one and that lock is the quorum.
+  Cut the coupling in two and you get split-brain: two choruses, two phases, no quorum.</p>
+
+  <div id="stage">
+    <canvas id="chorus-canvas" width="920" height="480" tabindex="0" role="img"
+      aria-label="Canvas of 60 fireflies whose brightness follows their phase. Press space or P to pause or resume."></canvas>
+    <div id="loading" role="status">Loading simulation…</div>
+  </div>
+  <noscript><p class="note">This demo needs JavaScript; the Python core in the repository runs without it.</p></noscript>
+
+  <section class="panel readouts" aria-label="Simulation readouts">
+    <div>
+      <h2>Order parameter R</h2>
+      <meter id="r-meter" min="0" max="1" low="0.5" high="0.9" optimum="1" value="0">0</meter>
+      <div class="big"><span id="r-value">0.000</span></div>
+      <div class="note">R = 1 means every phase identical; R near 0 means scattered.</div>
+    </div>
+    <div>
+      <h2>Quorum</h2>
+      <div id="quorum-status" data-state="forming" aria-live="polite">Quorum: NO — chorus still forming</div>
+      <div class="note">Quorum needs R &ge; 0.90 with the chorus unpartitioned.</div>
+    </div>
+    <div>
+      <h2>Phase clusters</h2>
+      <div class="big" id="cluster-count">—</div>
+      <div class="note" id="cluster-note">Groups of 5+ fireflies sharing a phase (gap &gt; 0.35 rad splits a cluster; lone outliers ignored).</div>
+    </div>
+    <div>
+      <h2>Tick</h2>
+      <div class="big" id="tick-count">0</div>
+      <div class="note" id="alive-note">60 fireflies alive</div>
+    </div>
+  </section>
+
+  <section class="panel" aria-label="Controls">
+    <div class="controls">
+      <span>
+        <label for="coupling">Coupling K</label>
+        <input id="coupling" type="range" min="0" max="4" step="0.05" value="1.8">
+        <output id="coupling-value" for="coupling">1.80</output>
+      </span>
+      <button id="partition-btn" type="button" aria-pressed="false">Partition chorus</button>
+      <button id="heal-btn" type="button">Heal partition</button>
+      <button id="churn-btn" type="button">Churn 10 fireflies</button>
+      <button id="pause-btn" type="button" aria-pressed="false">Pause</button>
+      <button id="reset-btn" type="button">Reset</button>
+    </div>
+    <p class="note" id="status-line" role="status">Starting scattered — watch R climb as the chorus locks.</p>
+    <p class="note">Partition cuts coupling between the left and right halves and gives the right
+    chorus a clock skew (+0.55 rad/s, labelled here rather than hidden), so the two choruses visibly
+    drift to different phases: split-brain. Heal restores coupling and the skew. Churn restarts 10
+    fireflies at random phases. All controls are keyboard operable; space/P on the canvas pauses.</p>
+  </section>
+</main>
+<script src="chorus.js"></script>
+</body>
+</html>
